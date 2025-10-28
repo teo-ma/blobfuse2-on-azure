@@ -1,0 +1,50 @@
+# Blobfuse2 配置文件 - 匿名访问（适用于公共容器/Blob，只读）
+# 文件编码建议使用 UTF-8，无 BOM
+
+version: 2
+
+# 日志与挂载行为
+logging:
+  type: syslog # 可改为 'stderr' 在前台输出
+  level: log_info # 可选：log_off, log_crit, log_err, log_warning, log_info, log_debug
+
+# 启用的组件:文件缓存、属性缓存、Azure 存储
+components:
+- libfuse
+- file_cache
+- attr_cache
+- azstorage
+
+# FUSE 配置
+libfuse:
+  attribute-expiration-sec: 120
+  entry-expiration-sec: 120
+  negative-entry-expiration-sec: 240
+
+# 文件缓存配置（建议放到本地磁盘）
+file_cache:
+  path: /mnt/blobfuse2_cache # 修改为你本机可写目录
+  timeout: 1800 # 缓存条目过期时间（秒）
+  max_size_mb: 10240 # 最大缓存空间（MB），按需调整
+  cleanup_on_unmount: true # 卸载时清理缓存
+  parallel_downloads: 8 # 并行下载数（提升大文件吞吐）
+
+# 属性缓存（减少 HEAD/GET 元数据请求）
+attr_cache:
+  timeout_sec: 120
+
+# Azure 存储访问配置
+azstorage:
+  type: block
+  account-name: your-storage-account-name
+  endpoint: https://your-storage-account-name.blob.core.chinacloudapi.cn
+  mode: sas
+  container: your-container-name
+  sas: "?sp=racwdl&st=YYYY-MM-DDTHH:MM:SSZ&se=YYYY-MM-DDTHH:MM:SSZ&spr=https&sv=YYYY-MM-DD&sr=c&sig=YOUR_SAS_SIGNATURE_HERE"
+  subdirectory: ""
+
+mount_options:
+  allow_other: true # 允许其他用户访问（需要 /etc/fuse.conf 启用 user_allow_other）
+  uid: 1000 # 用户的 UID（使用 'id username' 命令查看实际值）
+  gid: 1000 # 用户的 GID（使用 'id username' 命令查看实际值）
+  umask: 22
